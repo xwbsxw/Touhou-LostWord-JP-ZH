@@ -29,6 +29,52 @@
 | Bundle 缓存 | `/sdcard/Android/data/jp.goodsmile.touhoulostword_android/files/UnityCache/Shared/<A>/<B>/` |
 | 设备属主 | `u0_a469:u0_a469`，shell 用户在组 `ext_data_rw`(1078) 内 |
 
+### 仓库布局与运行前提（先看这条，否则脚本一跑就报 FileNotFoundError）
+
+本仓库**只包含**源码（`scripts/`）、译文数据（`data/`）、成品剧情包（`bundles/`）与文档（`docs/`）。
+
+脚本运行时依赖若干**外部目录**，它们体积大或涉及版权，**不入库**：
+
+| 目录 | 内容 | 是否必须 |
+|---|---|---|
+| `adtools/platform-tools/adb.exe` | adb 工具 | 推设备时必须 |
+| `lw_work/` | 工作区（`jpuc3` 原始包、`story_todo2.json`、各类 `*_out`） | 改剧情/UI 时必须 |
+| `out/` | 由 `lw_patch.py build` 生成的主表 `.bin` | 推主表时必须 |
+| `dumped/` | 从设备导出的主表明文 msgpack | 构建主表时必须 |
+
+脚本里都用 `ROOT = os.path.dirname(os.path.abspath(__file__))` 拼路径，即**默认这些目录与脚本同层**（`scripts/` 下）。
+
+**Windows 一键铺设**（推荐）：
+
+```
+双击 scripts\setup_paths.cmd
+```
+
+它用 `mklink /J` 建目录联接把外部目录挂到 `scripts/` 下，不复制数据。**实测无需管理员权限**。路径不同就改文件里的 `WORK` 变量。
+
+**验证是否铺好**：
+
+```bash
+cd scripts
+python lw_story_fields_audit.py     # 能打印各字段未译统计即成功
+```
+
+> `.gitignore` 已排除 `scripts/adtools` / `scripts/lw_work` / `scripts/out` / `scripts/dumped`，联接不会被误提交。
+
+### root 的现实情况（别在这上面浪费时间）
+
+参考设备（REDMI Turbo 4 Pro，澎湃 OS4）上：
+
+- BL 已锁（`flash.locked=1`、`verifiedbootstate=green`）
+- 小米已下架国行 BL 解锁申请入口，实测官方解锁工具报「账号权限不足」
+- `/system`、`/vendor` 为 EROFS 只读，即使拿到临时 root 也无法 remount
+
+**结论：本机持久 root 不可得，主表（`/data/data/...`）不能再改。**
+
+但这**不影响当前待办**：剧情 / UI / 字体都在 UnityCache，有免 root 通道（见 §5）。只有「主表被游戏版本更新冲掉后要恢复」才需要 root。
+
+> 不要使用第三方「免等待解锁 / 代解锁」服务——借他人授权账号 + 非授权 EDL，失败即硬砖。
+
 ### adb 守护进程起不来的处理
 
 若报 `cannot open ...adb.log: Permission denied`，说明临时目录不可写，改 TMP 即可：

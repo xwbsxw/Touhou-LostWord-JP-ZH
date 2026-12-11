@@ -76,11 +76,16 @@ pip install msgpack UnityPy fonttools opencc
 ### 一分钟验证环境
 
 ```bash
-# 设备是否在线
-adtools/platform-tools/adb.exe devices
+# 先把外部依赖目录挂到 scripts/ 下（Windows 一键，勿需管理员）
+#   双击 scripts\setup_paths.cmd
+#   或手动：mklink /J scripts\adtools <你的adtools>  等
 
-# 是否拿到 root（改主表必须有 root）
-adtools/platform-tools/adb.exe shell "su -c id"     # 期望 uid=0(root)
+cd scripts
+python lw_story_fields_audit.py     # 能打印统计即表示环境就绪
+
+# 设备是否在线
+adtools\platform-tools\adb.exe devices
+adtools\platform-tools\adb.exe shell "su -c id"   # 改主表才需要 uid=0
 ```
 
 ### 推送现成成果

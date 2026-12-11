@@ -24,3 +24,9 @@ venv/
 Thumbs.db
 desktop.ini
 *.log
+
+# 目录联接（本机路径，不能提交）
+scripts/adtools
+scripts/lw_work
+scripts/out
+scripts/dumped
