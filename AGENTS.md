@@ -61,7 +61,49 @@ python lw_story_fields_audit.py     # 能打印各字段未译统计即成功
 
 > `.gitignore` 已排除 `scripts/adtools` / `scripts/lw_work` / `scripts/out` / `scripts/dumped`，联接不会被误提交。
 
-### root 的现实情况（别在这上面浪费时间）
+### 推荐环境：MuMu 模拟器（本机实测可跑通）
+
+真机上 root 不可得（见下节），**改用模拟器可以彻底绕开 root 与 scoped storage**。本机实测可行的配置：
+
+| 项 | 值 |
+|---|---|
+| 模拟器 | MuMu 12 外壳 + **Android 15 实例**（`MuMuPlayer-15.0-0`） |
+| 安装路径 | `E:\MuMuPlayer-12.0` |
+| adb | `E:\MuMuPlayer-12.0\shell\adb.exe` |
+| 实例管理 | `E:\MuMuPlayer-12.0\nx_main\MuMuManager.exe` |
+| 连接地址 | `127.0.0.1:16384`（实例 0） |
+| ABI | `x86_64, arm64-v8a, x86` → **ARM 翻译可用**，arm64-only 的游戏能跑 |
+
+**一键就绪**：
+
+```bash
+python lw_emu_setup.py          # 启动实例 + adb connect + adb root + 布置 su 兼容层
+```
+
+**三个必须知道的点**：
+
+1. **该模拟器没有 `su` 二进制**，它的 root 是「adbd 以 root 运行」实现的（`adb root` → `uid=0`）。
+   而本工程脚本统一写成 `su -c '...'`，所以在模拟器上必须先布置一个 **su 直通兼容层**：
+   `lw_emu_setup.py` 会 `mount -t tmpfs tmpfs /system/xbin`，再放一个只做 `exec sh -c "$*"` 的 `su` 脚本进去。
+   > 之所以能这么做：`/system` 本身只读且 `ro.debuggable=0`，但 tmpfs 覆盖一个 **已在 PATH 中**的目录是允许的（PATH 含 `/system/xbin`）。
+
+2. **tmpfs 在实例重启后消失** → 每次重启模拟器后重跑 `lw_emu_setup.py`。
+
+3. **务必设置 `ANDROID_SERIAL`**，否则插着真机时 `adb` 会报 `more than one device` 或误打到手机：
+
+```powershell
+$env:ANDROID_SERIAL='127.0.0.1:16384'
+```
+
+**装游戏**（游戏只有 arm64 包，需 `install-multiple`）：
+
+```bash
+adb -s 127.0.0.1:16384 install-multiple base.apk split_config.arm64_v8a.apk
+```
+
+**模拟器相对真机的最大好处**：可随时做**快照/备份**，改坏 bundle 能秒回滚，不必再走「失效 → 重下」那套。
+
+### root 的现实情况（真机，别在这上面浪费时间）
 
 参考设备（REDMI Turbo 4 Pro，澎湃 OS4）上：
 
